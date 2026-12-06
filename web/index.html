@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignalDesk — free daily sports model &amp; pick board</title>
+<meta name="description" content="Free daily Monte Carlo simulations, tiered picks, player props and a self-grading model for NFL, NCAAF, NCAAB and NHL.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<style>
+  :root{
+    --bg:#080b12; --bg2:#0d1220; --card:#111827cc; --line:#1f2937;
+    --txt:#e8edf7; --mut:#8b98b0; --dim:#5d6b85;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --blue:#38bdf8;
+    --s:#a78bfa; --a:#38bdf8; --b:#22c55e; --c:#94a3b8;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(1200px 600px at 15% -10%,#1b2a4a55,transparent 60%),
+      radial-gradient(900px 500px at 90% 0%,#2b1b4a55,transparent 55%),
+      var(--bg);
+    color:var(--txt);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 18px 70px}
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:#080b12e6;border-bottom:1px solid var(--line)}
+  .hrow{max-width:1240px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.4px;font-size:18px}
+  .logo .dot{width:9px;height:9px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 12px var(--green);animation:pulse 2.4s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);padding:2px 8px;border-radius:99px}
+  nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+  nav a{font-size:13px;color:var(--mut);padding:7px 11px;border-radius:9px}
+  nav a:hover,nav a.on{color:var(--txt);background:#ffffff0f}
+  /* ---------- hero ---------- */
+  .hero{padding:30px 0 8px}
+  h1{font-size:clamp(25px,4vw,40px);line-height:1.12;margin:0 0 10px;letter-spacing:-1px}
+  h1 span{background:linear-gradient(92deg,#38bdf8,#a78bfa 55%,#22c55e);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .sub{color:var(--mut);max-width:760px;font-size:15px}
+  .statbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:22px 0 6px}
+  .stat{background:linear-gradient(180deg,#ffffff0a,#ffffff03);border:1px solid var(--line);
+    border-radius:var(--r);padding:13px 14px}
+  .stat b{display:block;font-size:23px;letter-spacing:-.5px}
+  .stat i{font-style:normal;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.7px}
+  /* ---------- controls ---------- */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:24px 0 14px}
+  .chip{font-size:13px;padding:7px 13px;border-radius:99px;border:1px solid var(--line);
+    background:#ffffff08;color:var(--mut);cursor:pointer;user-select:none;transition:.15s}
+  .chip:hover{border-color:#334155;color:var(--txt)}
+  .chip.on{background:linear-gradient(180deg,#38bdf826,#a78bfa26);color:#fff;
+    border-color:#38bdf866;box-shadow:0 0 0 1px #38bdf822 inset}
+  .chip .n{opacity:.55;font-size:11px;margin-left:5px}
+  .spacer{flex:1}
+  input.search{background:#ffffff08;border:1px solid var(--line);color:var(--txt);
+    padding:8px 12px;border-radius:10px;font-size:13px;width:190px;outline:none}
+  input.search:focus{border-color:#38bdf866}
+  /* ---------- cards ---------- */
+  .grid{display:grid;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:15px 16px;backdrop-filter:blur(6px)}
+  .pick{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:start;
+    border-left:3px solid var(--c);transition:.15s}
+  .pick:hover{transform:translateY(-1px);border-color:#334155;border-left-color:var(--c)}
+  .pick.tS{--c:var(--s)} .pick.tA{--c:var(--a)} .pick.tB{--c:var(--b)} .pick.tC{--c:var(--c2,#94a3b8)}
+  .tier{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;
+    font-size:16px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);
+    border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+  .pick h4{margin:0 0 2px;font-size:15px;letter-spacing:-.2px}
+  .pick .meta{font-size:12px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pick .meta .l{color:var(--txt);font-weight:600}
+  .why{font-size:12px;color:var(--dim);margin-top:7px;line-height:1.45}
+  .badges{display:flex;flex-direction:column;gap:5px;align-items:flex-end;text-align:right}
+  .b{font-size:11px;padding:3px 8px;border-radius:7px;background:#ffffff0d;color:var(--mut);white-space:nowrap}
+  .b.g{color:var(--green);background:#22c55e1a}.b.r{color:var(--red);background:#ef44441a}
+  .b.a{color:var(--amber);background:#f59e0b1a}.b.bl{color:var(--blue);background:#38bdf81a}
+  .bar{height:4px;border-radius:99px;background:#ffffff12;overflow:hidden;margin-top:9px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),#fff3)}
+  /* ---------- league blocks ---------- */
+  .lghead{display:flex;align-items:center;gap:10px;margin:30px 0 10px}
+  .lghead h2{margin:0;font-size:19px;letter-spacing:-.3px}
+  .lghead .pill{font-size:11px;color:var(--mut);border:1px solid var(--line);padding:2px 8px;border-radius:99px}
+  .brief{background:linear-gradient(180deg,#38bdf80d,#a78bfa0a);border:1px solid #38bdf833;
+    border-radius:var(--r);padding:13px 16px;font-size:13px;margin-bottom:12px;color:#cfd9ea}
+  .brief b{color:#fff}
+  .brief .src{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--blue);
+    float:right;border:1px solid #38bdf840;padding:1px 7px;border-radius:99px}
+  .brief ul{margin:6px 0 0;padding-left:18px}.brief li{margin:3px 0}
+  /* ---------- tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);
+    padding:7px 8px;border-bottom:1px solid var(--line);font-weight:600}
+  td{padding:8px;border-bottom:1px solid #ffffff08}
+  tr:hover td{background:#ffffff05}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .w{color:var(--green)}.l{color:var(--red)}.p{color:var(--amber)}
+  /* ---------- game rows ---------- */
+  .game{display:grid;grid-template-columns:1fr auto;gap:12px;padding:11px 13px;border-radius:12px;
+    border:1px solid var(--line);background:#ffffff04;align-items:center}
+  .game .tm{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+  .game .tm .nm{color:var(--txt)}
+  .game .tm .sc{font-variant-numeric:tabular-nums;color:var(--mut)}
+  .gsub{font-size:11.5px;color:var(--dim);margin-top:3px}
+  .mkts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .mk{font-size:11px;padding:4px 8px;border-radius:8px;background:#ffffff0d;color:var(--mut);
+    font-variant-numeric:tabular-nums}
+  .mk b{color:var(--txt);font-weight:600}
+  /* ---------- misc ---------- */
+  .empty{color:var(--dim);font-size:13px;padding:22px;text-align:center;border:1px dashed var(--line);
+    border-radius:var(--r)}
+  .foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;
+    color:var(--dim);line-height:1.65}
+  .foot b{color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:820px){.two{grid-template-columns:1fr}.pick{grid-template-columns:40px 1fr}
+    .badges{grid-column:1/-1;flex-direction:row;justify-content:flex-start;flex-wrap:wrap}}
+  details summary{cursor:pointer;color:var(--mut);font-size:12.5px;padding:4px 0}
+  code{background:#ffffff0f;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="hrow">
+  <div class="logo"><span class="dot"></span>SignalDesk</div>
+  <span class="tag" id="tagdate">—</span>
+  <nav>
+    <a href="#board" class="on">Board</a>
+    <a href="#results">Results</a>
+    <a href="#ratings">Ratings</a>
+    <a href="#how">How it works</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Ten thousand simulations.<br><span>One honest board.</span></h1>
+    <p class="sub">Free daily Monte Carlo modelling for <b>NFL</b>, <b>NCAAF</b>, <b>NCAAB</b> and <b>NHL</b>.
+      Every game is simulated, every pick is tiered by edge and safety, and every pick is graded
+      afterwards so the model recalibrates itself. No paywall, no account, no API keys.</p>
+    <div class="statbar" id="statbar"></div>
+  </section>
+
+  <div class="controls" id="tierfilter"></div>
+  <div class="controls" style="margin-top:-4px">
+    <div class="chip on" data-lg="ALL">All leagues</div>
+    <div class="chip" data-lg="NFL">🏈 NFL</div>
+    <div class="chip" data-lg="NCAAF">🏈 NCAAF</div>
+    <div class="chip" data-lg="NCAAB">🏀 NCAAB</div>
+    <div class="chip" data-lg="NHL">🏒 NHL</div>
+    <div class="spacer"></div>
+    <input class="search" id="search" placeholder="Search team or player…">
+    <div class="chip" id="modeToggle">Props</div>
+  </div>
+
+  <div id="board"></div>
+  <div id="results"></div>
+  <div id="ratings"></div>
+  <div id="how"></div>
+
+  <div class="foot">
+    <b>What this is.</b> A free, open, self-hosted modelling project. It reads publicly available
+    scores and odds, runs a Monte Carlo simulation for every game, compares the result with the
+    market, and ranks the disagreements. It is not betting advice and it cannot guarantee profit —
+    it is a transparent tool that shows its own track record, good or bad.<br><br>
+    <b>Model:</b> Elo + recency-weighted point ratings → market-prior blend → simulation →
+    σ-gated edge filter → tiering. <b>Learning loop:</b> every graded slate refits the calibration
+    (bias, slope, residual spread) per league. <b>Data:</b> ESPN public endpoints, Open-Meteo weather.
+    <b>AI research:</b> local-first (Ollama), optional web model, deterministic fallback.
+    <span id="genstamp"></span><br><br>
+    <b>18+ / disclaimer.</b> If you bet, bet legally and only what you can afford to lose. Odds move;
+    always confirm the number at your book before acting. Lines shown are snapshots, not live prices.
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  const D = window.SD_DATA || {leagues:{},performance:{},tiers:[]};
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pct = (x,d=1)=> x==null?"—":(100*x).toFixed(d)+"%";
+  const am = x => x==null?"—":(x>0?"+"+Math.round(x):Math.round(x));
+  const sign = x => x==null?"—":(x>0?"+":"")+Number(x).toFixed(1);
+  const num = (x,d=1)=> x==null?"—":Number(x).toFixed(d);
+
+  let state = {tier:"ALL", lg:"ALL", props:false, q:""};
+
+  /* ---------------- header + stat bar ---------------- */
+  const d = D.date ? new Date(D.date+"T12:00:00") : new Date();
+  $("#tagdate").textContent = D.date ? d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}) : "no slate";
+  $("#genstamp").textContent = D.generated ? " Last run: "+new Date(D.generated).toLocaleString()+"." : "";
+
+  function statbar(){
+    const s = D.summary||{}, p = D.performance||{};
+    const lgCount = Object.values(D.leagues||{}).filter(b=>b.games&&b.games.length).length;
+    const cells = [
+      ["Games modelled", s.games||0, lgCount+" leagues"],
+      ["Qualifying picks", s.picks||0, (s.props||0)+" player props"],
+      ["Lifetime graded", p.n||0, p.n?pct(p.hit_rate)+" hit rate":"starts tonight"],
+      ["Units (1u flat)", p.units!=null?(p.units>0?"+":"")+p.units:"0", p.n?pct(p.roi)+" ROI":"—"],
+    ];
+    $("#statbar").innerHTML = cells.map(c=>
+      `<div class="stat"><i>${esc(c[0])}</i><b>${esc(c[1])}</b><i style="text-transform:none;letter-spacing:0">${esc(c[2])}</i></div>`).join("");
+  }
+
+  /* ---------------- tier filter ---------------- */
+  function tierFilter(){
+    const counts = {};
+    Object.values(D.leagues||{}).forEach(b=>(b.picks||[]).forEach(p=>counts[p.tier]=(counts[p.tier]||0)+1));
+    const defs = D.tiers&&D.tiers.length?D.tiers:[{key:"S",label:"S"},{key:"A",label:"A"},{key:"B",label:"B"},{key:"C",label:"C"}];
+    let h = `<div class="chip on" data-tier="ALL">All tiers</div>`;
+    h += defs.map(t=>`<div class="chip" data-tier="${t.key}">${t.emoji||""} ${esc(t.key)} tier<span class="n">${counts[t.key]||0}</span></div>`).join("");
+    $("#tierfilter").innerHTML = h;
+  }
+
+  /* ---------------- picks ---------------- */
+  function pickCard(p){
+    const market = p.market==="prop" ? esc(p.stat_label) :
+      ({moneyline:"Moneyline",spread:"Spread",total:"Total"})[p.market]||p.market;
+    const side = p.market==="total" ? (p.side==="over"?"Over":"Under") :
+                 p.market==="prop" ? (p.side==="over"?"Over":"Under") : esc(p.team||"");
+    const line = p.line!=null ? `<span class="l">${p.market==="spread"&&p.line>0?"+":""}${p.line}</span>` : "";
+    const title = p.market==="prop"
+      ? `${esc(p.player)} <span class="l">${esc(p.side)} ${p.line} ${esc(p.unit||"")}</span>`
+      : `${esc(side)} ${line} <span style="color:var(--dim);font-weight:400">· ${esc(p.matchup)}</span>`;
+    const sub = p.market==="prop"
+      ? `${esc(p.matchup)} · ${esc(market)} · market ${pct(p.p_market)}`
+      : `${esc(market)} · market ${pct(p.p_market)} · conf ${Math.round(p.confidence||0)}`;
+    const conf = Math.max(2,Math.min(100,p.confidence||0));
+    const edgeBadge = `<span class="b g">edge ${p.edge>0?"+":""}${(100*p.edge).toFixed(1)}%</span>`;
+    const priceBadge = `<span class="b bl">${am(p.price)}</span>`;
+    const probBadge = `<span class="b">model ${pct(p.p_model)}</span>`;
+    const flagB = (p.flags||[]).slice(0,2).map(f=>`<span class="b a">${esc(f)}</span>`).join("");
+    return `<div class="card pick t${esc(p.tier)}" style="--c2:#94a3b8">
+      <div class="tier">${esc(p.tier)}</div>
+      <div>
+        <h4>${title}</h4>
+        <div class="meta">${sub}</div>
+        <div class="why">${esc(p.rationale)}</div>
+        <div class="bar"><i style="width:${conf}%"></i></div>
+      </div>
+      <div class="badges">${edgeBadge}${priceBadge}${probBadge}${flagB}</div>
+    </div>`;
+  }
+
+  function leagueBlock(lg,blk){
+    const picks = (blk.picks||[]).filter(passPick);
+    const props = state.props ? (blk.props||[]).filter(passPick) : [];
+    if(!picks.length && !props.length && !(blk.games||[]).length) return "";
+    const info = (D.config&&D.config.leagues&&D.config.leagues[lg])||{};
+    let h = `<div class="lghead" id="lg-${lg}"><h2>${info.icon||""} ${esc(info.name||lg)}</h2>
+      <span class="pill">${(blk.games||[]).length} games</span>
+      <span class="pill">${(blk.picks||[]).length} picks</span>
+      <span class="pill">${(blk.props||[]).length} props</span></div>`;
+    if(blk.brief && blk.brief.text){
+      const t = blk.brief.text.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+      h += `<div class="brief"><span class="src">${esc(blk.brief.source)}</span>${t}</div>`;
+    }
+    if(picks.length) h += `<div class="grid">${picks.map(pickCard).join("")}</div>`;
+    else h += `<div class="empty">No ${esc(lg)} edge cleared the tiers right now — that is the filter working, not a bug.</div>`;
+    if(props.length){
+      h += `<h4 style="margin:16px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px">Player props</h4>
+        <div class="grid">${props.map(pickCard).join("")}</div>`;
+    }
+    return h;
+  }
+
+  function passPick(p){
+    if(state.tier!=="ALL" && p.tier!==state.tier) return false;
+    if(state.lg!=="ALL"){
+      const g = (D.leagues[state.lg]||{});
+      if(p.league && p.league!==state.lg) return false;
+      if(!p.league && !(g.picks||[]).length) return false;
+    }
+    if(state.q){
+      const q = state.q.toLowerCase();
+      const hay = [p.matchup,p.team,p.player,p.stat_label,p.side].join(" ").toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  }
+
+  function board(){
+    const order = ["NFL","NCAAF","NCAAB","NHL"];
+    const leagues = Object.keys(D.leagues||{}).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    let h = "";
+    for(const lg of leagues){
+      if(state.lg!=="ALL" && lg!==state.lg) continue;
+      h += leagueBlock(lg,D.leagues[lg]);
+    }
+    /* games section (collapsed) */
+    let gamesHTML = "";
+    for(const lg of leagues){
+      if(state.lg!=="ALL" && lg!==state.lg) continue;
+      const games = (D.leagues[lg].games||[]).filter(g=>{
+        if(!state.q) return true;
+        const q = state.q.toLowerCase();
+        return (g.home.name+" "+g.away.name).toLowerCase().indexOf(q)>=0;
+      });
+      if(!games.length) continue;
+      gamesHTML += `<h4 style="margin:14px 0 6px;font-size:12.5px;color:var(--mut)">${esc(lg)}</h4>`;
+      gamesHTML += games.slice(0,80).map(gameRow).join("");
+    }
+    if(gamesHTML) h += `<details style="margin-top:26px"><summary>Show every game with model vs market (${gamesHTML.split('class="game"').length-1})</summary>
+      <div class="grid" style="margin-top:10px">${gamesHTML}</div></details>`;
+    $("#board").innerHTML = h || `<div class="empty">No slate published yet.</div>`;
+  }
+
+  function gameRow(g){
+    const mk = g.market||{}, m = g.model||{};
+    const home = g.home||{}, away = g.away||{};
+    const fin = g.status==="STATUS_FINAL";
+    return `<div class="game">
+      <div>
+        <div class="tm"><span class="nm">${esc(away.name)}</span><span class="sc">${fin?esc(away.score):"—"}</span></div>
+        <div class="tm"><span class="nm">${esc(home.name)}</span><span class="sc">${fin?esc(home.score):"—"}</span></div>
+        <div class="gsub">model ${sign(m.away_score)}–${sign(m.home_score)} · total ${num(m.total)} (10–90% ${num(g.model.total_p10)}–${num(g.model.total_p90)}) · ${(g.model.games||0)} games of data</div>
+        ${g.weather?`<div class="gsub">🌦 ${esc(g.weather.note)} · ${g.weather.temp_c}°C · adj ${sign(g.weather.total_adj)} pts to total</div>`:""}
+      </div>
+      <div class="mkts">
+        ${mk.spread_home!=null?`<span class="mk">spread <b>${sign(mk.spread_home)}</b></span>`:""}
+        ${mk.total!=null?`<span class="mk">total <b>${num(mk.total)}</b></span>`:""}
+        ${mk.ml_home!=null?`<span class="mk">ML <b>${am(mk.ml_home)}</b></span>`:""}
+        ${mk.market_p_home!=null?`<span class="mk">mkt p(home) <b>${pct(mk.market_p_home)}</b></span>`:""}
+      </div></div>`;
+  }
+
+  /* ---------------- results ---------------- */
+  function results(){
+    const p = D.performance||{};
+    if(!p.n){
+      $("#results").innerHTML = `<div class="lghead"><h2>📈 Track record</h2></div>
+        <div class="empty">No graded picks yet. The first slate grades the morning after it
+        finishes, then this page fills in — hit rate, units, ROI, and a per-tier breakdown.</div>`;
+      return;
+    }
+    const row = (k,v)=>`<tr><td>${esc(k)}</td><td class="num">${v}</td></tr>`;
+    const tbl = obj => Object.keys(obj||{}).sort().map(k=>{
+      const a = obj[k];
+      return `<tr><td><b>${esc(k)}</b></td><td class="num">${a.n}</td>
+        <td class="num w">${a.w}</td><td class="num l">${a.l}</td>
+        <td class="num">${pct(a.hit_rate)}</td>
+        <td class="num ${a.units>=0?'w':'l'}">${(a.units>0?"+":"")+a.units}</td></tr>`;
+    }).join("");
+    const head = `<tr><th></th><th class="num">N</th><th class="num">W</th><th class="num">L</th>
+      <th class="num">Hit</th><th class="num">Units</th></tr>`;
+    let h = `<div class="lghead"><h2>📈 Track record</h2>
+      <span class="pill">${p.n} graded</span>
+      <span class="pill">${pct(p.hit_rate)} hit</span>
+      <span class="pill">${(p.units>0?"+":"")+p.units} units</span>
+      <span class="pill">${pct(p.roi)} ROI</span></div>`;
+    h += `<div class="two">
+      <div class="card"><h4 style="margin:0 0 8px;font-size:13px;color:var(--mut)">By tier</h4>
+        <table>${head}${tbl(p.by_tier)}</table></div>
+      <div class="card"><h4 style="margin:0 0 8px;font-size:13px;color:var(--mut)">By league</h4>
+        <table>${head}${tbl(p.by_league)}</table></div>
+      <div class="card"><h4 style="margin:0 0 8px;font-size:13px;color:var(--mut)">By market</h4>
+        <table>${head}${tbl(p.by_market)}</table></div>
+      <div class="card"><h4 style="margin:0 0 8px;font-size:13px;color:var(--mut)">Daily P/L (units)</h4>
+        <table><tr><th>Date</th><th class="num">N</th><th class="num">W</th><th class="num">L</th><th class="num">Units</th></tr>
+        ${(p.by_day||[]).slice(-14).reverse().map(d=>`<tr><td>${esc(d.date)}</td>
+          <td class="num">${d.n}</td><td class="num w">${d.wins}</td><td class="num l">${d.losses}</td>
+          <td class="num ${d.units>=0?'w':'l'}">${(d.units>0?"+":"")+d.units}</td></tr>`).join("")}
+        </table></div>
+    </div>`;
+    $("#results").innerHTML = h;
+  }
+
+  /* ---------------- ratings ---------------- */
+  function ratings(){
+    const R = D.ratings||{};
+    let h = `<div class="lghead"><h2>⚖️ Power ratings &amp; calibration</h2>
+      <span class="pill">elo + point ratings</span></div>
+      <p class="sub" style="font-size:13px;margin:0 0 12px">Elo is updated from every completed game.
+      The calibration column is the model's own report card: <code>bias</code> is how many points
+      per game it has been over/under on home margin, <code>slope</code> how much it should trust
+      its margin (1.0 = perfectly scaled), <code>σ scale</code> whether it is too confident or not
+      confident enough. These are recomputed from graded slates.</p>
+      <div class="two">`;
+    for(const lg of Object.keys(R)){
+      const r = R[lg], c = r.calibration||{};
+      const info = (D.config&&D.config.leagues&&D.config.leagues[lg])||{};
+      h += `<div class="card"><h4 style="margin:0 0 4px">${info.icon||""} ${esc(info.name||lg)}</h4>
+        <div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">
+          ${r.games_ingested||0} games ingested ·
+          bias ${c.bias!=null?sign(c.bias):"—"} ·
+          slope ${c.slope!=null?num(c.slope,2):"—"} ·
+          σ scale ${c.margin_sd_scale!=null?num(c.margin_sd_scale,2):"—"} ·
+          n=${c.n||0}
+        </div>
+        <table><tr><th>#</th><th>Team</th><th class="num">Elo</th><th class="num">G</th></tr>
+        ${(r.teams||[]).slice(0,10).map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.name)}</td>
+          <td class="num">${num(t.elo,0)}</td><td class="num">${t.games}</td></tr>`).join("")}
+        </table></div>`;
+    }
+    h += `</div>`;
+    $("#ratings").innerHTML = h;
+  }
+
+  /* ---------------- how it works ---------------- */
+  function how(){
+    const pv = D.providers||{};
+    const aiMode = pv.mode || "heuristic";
+    $("#how").innerHTML = `<div class="lghead"><h2>🧠 How it works</h2>
+      <span class="pill">AI: ${esc(aiMode)}</span></div>
+      <div class="two">
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">1 · Ratings</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">Every completed game updates an Elo rating
+      (margin-aware, home-field adjusted) and a recency-weighted points-for/against rating. Small
+      samples are shrunk toward the mean, so a 3-game hot streak cannot crown a team.</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">2 · Simulation</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">Each game runs ${D.sims?D.sims.toLocaleString():"10,000"} Monte Carlo trials.
+      Football and basketball use a correlated margin/total draw; hockey uses a Poisson goal process
+      with overtime and shootouts, so ties and puck lines behave correctly. Weather and injuries
+      adjust the inputs for outdoor football.</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">3 · Market prior &amp; σ gate</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">The model is blended with the market's own
+      number — the line is information, not the enemy. Disagreements larger than about one standard
+      deviation are treated as <i>model error</i> and dropped rather than sold as huge edges.</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">4 · Tiers &amp; safety</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">Surviving edges are ranked into
+      <b>S</b> (flagship), <b>A</b> (strong), <b>B</b> (solid) and <b>C</b> (lean) by edge size and a
+      confidence score that rewards narrow outcome bands and long samples. Player props come from
+      each player's own game log, not from team ratings.</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">5 · Grading loop</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">The next morning every pick is graded
+      against the final score. Those results refit each league's calibration (bias, slope, residual
+      σ), and the ratings absorb the new games. The site you are reading is the evidence.</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">6 · Hybrid AI research</h4>
+      <p style="font-size:13px;color:var(--mut);margin:0">A local model (Ollama) writes briefings
+      first; a web model is used only if you add a key; with neither, a deterministic briefing is
+      built from injuries, line movement and news. AI never invents the probabilities — those are
+      numeric.</p></div>
+      </div>`;
+  }
+
+  /* ---------------- wiring ---------------- */
+  document.addEventListener("click",e=>{
+    const c = e.target.closest(".chip"); if(!c) return;
+    if(c.dataset.tier){ state.tier = c.dataset.tier;
+      document.querySelectorAll("[data-tier]").forEach(x=>x.classList.toggle("on",x===c)); }
+    if(c.dataset.lg){ state.lg = c.dataset.lg;
+      document.querySelectorAll("[data-lg]").forEach(x=>x.classList.toggle("on",x===c)); }
+    if(c.id==="modeToggle"){ state.props = !state.props; c.classList.toggle("on",state.props);
+      c.textContent = state.props ? "Props: on" : "Props"; }
+    board();
+  });
+  $("#search").addEventListener("input",e=>{ state.q = e.target.value.trim(); board(); });
+
+  statbar(); tierFilter(); board(); results(); ratings(); how();
+})();
+</script>
+</body>
+</html>
